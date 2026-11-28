@@ -1,0 +1,440 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101e30">
+<title>Language Bridge 623</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+padding:20px;
+background:#101e30;
+color:white;
+font-family:Arial,sans-serif;
+}
+main{max-width:600px;margin:auto}
+header{text-align:center;padding:15px 0}
+h1{margin:8px 0;font-size:28px}
+.green{color:#62e7b1}
+.globe{font-size:48px}
+.flags{font-size:30px}
+.panel{
+background:#1a2c40;
+border:1px solid #35485b;
+border-radius:16px;
+padding:16px;
+margin:12px 0;
+}
+.row{display:flex;gap:8px;align-items:center}
+select,button,textarea{font:inherit}
+select,button{
+background:#243a50;
+color:white;
+border:1px solid #456079;
+border-radius:10px;
+padding:12px;
+}
+select{flex:1;min-width:0}
+button{cursor:pointer;touch-action:manipulation}
+textarea{
+width:100%;
+min-height:110px;
+background:transparent;
+color:white;
+border:0;
+font-size:21px;
+padding:12px 0;
+}
+.action{
+background:#62e7b1;
+color:#102a25;
+font-weight:bold;
+width:100%;
+padding:16px;
+border:0;
+}
+.controls{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+}
+.controls button{flex:1}
+#result{font-size:26px;overflow-wrap:anywhere}
+#roman{color:#62e7b1}
+#status{color:#f3d78a;font-size:14px}
+#phrases{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+}
+small{color:#b9cbdc}
+footer{
+text-align:center;
+margin-top:25px;
+font-size:13px;
+color:#62e7b1;
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="globe">🌐</div>
+<h1>LANGUAGE BRIDGE</h1>
+<h1 class="green">623</h1>
+<p>Connecting Languages.<br>Connecting Cultures.</p>
+<div class="flags">🇺🇸 🇵🇭 🇯🇵</div>
+<p><small>VERSION 1.0 • TEST BUILD</small></p>
+</header>
+
+<div class="row">
+<select id="from" aria-label="Source language">
+<option value="en">🇺🇸 English</option>
+<option value="ilo">🇵🇭 Ilocano</option>
+<option value="tl">🇵🇭 Tagalog</option>
+<option value="ja">🇯🇵 Japanese</option>
+</select>
+<button onclick="swapLanguages()">⇄</button>
+<select id="to" aria-label="Target language">
+<option value="en">🇺🇸 English</option>
+<option value="ilo">🇵🇭 Ilocano</option>
+<option value="tl">🇵🇭 Tagalog</option>
+<option value="ja" selected>🇯🇵 Japanese</option>
+</select>
+</div>
+
+<div class="panel">
+<small>ENTER TEXT</small>
+<textarea id="source" placeholder="Type or speak here..."></textarea>
+<div class="controls">
+<button onclick="startMic()">🎙 Speak</button>
+<button onclick="speakSource()">🔊 Listen</button>
+<button onclick="clearText()">Clear</button>
+</div>
+</div>
+
+<button class="action" onclick="translateText()">
+TRANSLATE
+</button>
+
+<div class="panel">
+<small>TRANSLATION</small>
+<p id="result">Your translation appears here.</p>
+<p id="roman"></p>
+<div class="controls">
+<button onclick="playResult(1)">🔊 Listen</button>
+<button onclick="playResult(0.65)">🐢 Slow</button>
+<button onclick="copyResult()">Copy</button>
+</div>
+</div>
+
+<p id="status" role="status"></p>
+
+<div class="panel">
+<h3>📖 Quick Phrasebook</h3>
+<div id="phrases"></div>
+</div>
+
+<small>
+This test build translates built-in phrases.
+Voice features depend on your device's
+supported languages and permissions.
+</small>
+
+<footer>
+Made with He[ART]. Built with Passion.
+</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const names = {
+en:"English",
+ilo:"Ilocano",
+tl:"Tagalog",
+ja:"Japanese"
+};
+
+const locales = {
+en:"en-US",
+ilo:"ilo-PH",
+tl:"fil-PH",
+ja:"ja-JP"
+};
+
+const phrases = [
+["Good morning","Naimbag a bigat",
+"Magandang umaga","おはようございます",
+"Ohayō gozaimasu"],
+
+["Thank you","Agyamanak",
+"Salamat","ありがとうございます",
+"Arigatō gozaimasu"],
+
+["I love you","Ay-ayaten ka",
+"Mahal kita","愛しています",
+"Aishite imasu"],
+
+["Good evening","Naimbag a rabii",
+"Magandang gabi","こんばんは",
+"Konbanwa"],
+
+["How are you?","Kumusta ka?",
+"Kumusta ka?","お元気ですか？",
+"Ogenki desu ka?"],
+
+["Yes","Wen","Oo","はい","Hai"],
+
+["No","Saan","Hindi","いいえ","Iie"],
+
+["Let's eat","Mangan tayon",
+"Kain na tayo","食べましょう",
+"Tabemashō"],
+
+["Excuse me","Dispensarennak",
+"Paumanhin","すみません",
+"Sumimasen"],
+
+["How much is this?","Mano daytoy?",
+"Magkano ito?","これはいくらですか？",
+"Kore wa ikura desu ka?"],
+
+["Where is the train station?",
+"Sadino ti estasion ti tren?",
+"Nasaan ang istasyon ng tren?",
+"駅はどこですか？",
+"Eki wa doko desu ka?"],
+
+["One","Maysa","Isa","一","Ichi"],
+["Two","Dua","Dalawa","二","Ni"],
+["Three","Tallo","Tatlo","三","San"],
+["Four","Uppat","Apat","四","Yon"],
+["Five","Lima","Lima","五","Go"]
+];
+
+const index = {en:0,ilo:1,tl:2,ja:3};
+
+let translated = "";
+let resultLanguage = "";
+
+function normalize(text){
+return text.toLowerCase().trim()
+.replace(/[?!.,。？！]/g,"")
+.replace(/\s+/g," ");
+}
+
+function translateText(){
+const from = $("from").value;
+const to = $("to").value;
+const text = $("source").value.trim();
+
+translated = "";
+resultLanguage = "";
+$("roman").textContent = "";
+$("status").textContent = "";
+
+if(!text){
+$("result").textContent = "Enter text first.";
+return;
+}
+
+const match = phrases.find(p =>
+normalize(p[index[from]]) === normalize(text)
+);
+
+if(from === to){
+translated = text;
+}else if(match){
+translated = match[index[to]];
+}else{
+$("result").textContent =
+"Phrase not available yet.";
+$("status").textContent =
+"Try a phrase from the Quick Phrasebook.";
+return;
+}
+
+resultLanguage = to;
+$("result").textContent = translated;
+
+if(to === "ja" && match){
+$("roman").textContent = match[4];
+}
+}
+
+function speak(text,language,rate){
+if(!text)return;
+
+if(!("speechSynthesis" in window)){
+$("status").textContent =
+"Speech is unavailable in this browser.";
+return;
+}
+
+const voices = speechSynthesis.getVoices();
+const prefixes = language === "tl"
+? ["fil","tl"] : [language];
+
+const voice = voices.find(v =>
+prefixes.includes(
+v.lang.toLowerCase().split("-")[0]
+));
+
+if(!voice){
+$("status").textContent =
+"No supported "+names[language]+
+" voice found on this device.";
+return;
+}
+
+speechSynthesis.cancel();
+
+const utterance =
+new SpeechSynthesisUtterance(text);
+
+utterance.voice = voice;
+utterance.lang = voice.lang;
+utterance.rate = rate;
+utterance.pitch = 1;
+
+utterance.onstart = () => {
+$("status").textContent =
+"Speaking "+names[language]+"...";
+};
+
+utterance.onend = () => {
+$("status").textContent = "Playback complete.";
+};
+
+utterance.onerror = () => {
+$("status").textContent =
+"Audio playback unavailable.";
+};
+
+speechSynthesis.speak(utterance);
+}
+
+function speakSource(){
+speak($("source").value,$("from").value,1);
+}
+
+function playResult(rate){
+if(!translated){
+$("status").textContent = "Translate a phrase first.";
+return;
+}
+speak(translated,resultLanguage,rate);
+}
+
+function startMic(){
+const Recognition =
+window.SpeechRecognition ||
+window.webkitSpeechRecognition;
+
+if(!Recognition){
+$("status").textContent =
+"Microphone recognition is unavailable.";
+return;
+}
+
+try{
+const recognition = new Recognition();
+recognition.lang = locales[$("from").value];
+recognition.interimResults = false;
+
+recognition.onresult = event => {
+$("source").value =
+event.results[0][0].transcript;
+translateText();
+};
+
+recognition.onerror = event => {
+$("status").textContent =
+"Microphone error: "+event.error;
+};
+
+recognition.start();
+$("status").textContent = "Listening...";
+}catch(error){
+$("status").textContent =
+"Could not start microphone.";
+}
+}
+
+function swapLanguages(){
+const oldFrom = $("from").value;
+const oldTo = $("to").value;
+const oldResult = translated;
+
+$("from").value = oldTo;
+$("to").value = oldFrom;
+$("source").value = oldResult;
+
+renderPhrases();
+translateText();
+}
+
+function clearText(){
+$("source").value = "";
+translated = "";
+resultLanguage = "";
+$("result").textContent =
+"Your translation appears here.";
+$("roman").textContent = "";
+$("status").textContent = "";
+if(window.speechSynthesis){
+speechSynthesis.cancel();
+}
+}
+
+async function copyResult(){
+if(!translated)return;
+try{
+await navigator.clipboard.writeText(translated);
+$("status").textContent = "Translation copied!";
+}catch(error){
+$("status").textContent =
+"Select the translation to copy manually.";
+}
+}
+
+function renderPhrases(){
+$("phrases").replaceChildren();
+const language = $("from").value;
+
+phrases.forEach(p => {
+const button = document.createElement("button");
+button.textContent = p[index[language]];
+button.onclick = () => {
+$("source").value = p[index[language]];
+translateText();
+};
+$("phrases").appendChild(button);
+});
+}
+
+$("from").addEventListener("change",()=>{
+clearText();
+renderPhrases();
+});
+
+$("to").addEventListener("change",translateText);
+$("source").addEventListener("input",()=>{
+translated = "";
+resultLanguage = "";
+$("result").textContent = "Tap Translate.";
+$("roman").textContent = "";
+});
+
+if(window.speechSynthesis){
+speechSynthesis.getVoices();
+}
+
+renderPhrases();
+</script>
+</body>
+</html>
